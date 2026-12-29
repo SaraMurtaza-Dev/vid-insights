@@ -1,0 +1,15 @@
+{
+  "name": "vid-insights",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace @vid-insights/web run dev",
+    "dev:api": "cd apps/api && uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000",
+    "build": "npm --workspace @vid-insights/web run build",
+    "lint": "npm --workspace @vid-insights/web run lint",
+    "start:web": "npm --workspace @vid-insights/web run start"
+  }
+}

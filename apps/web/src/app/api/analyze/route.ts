@@ -12,8 +12,9 @@ export async function POST(request: Request) {
             );
         }
 
-        // Proxy the request to the local FastAPI streaming endpoint
-        const backendUrl = "http://127.0.0.1:8000/api/analyze/stream";
+        // Proxy the request to the FastAPI streaming endpoint
+        const apiBaseUrl = (process.env.API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+        const backendUrl = `${apiBaseUrl}/api/analyze/stream`;
 
         console.log(`Proxying streaming request to: ${backendUrl}`);
 
@@ -46,8 +47,9 @@ export async function POST(request: Request) {
 
     } catch (error) {
         console.error("Error in /api/analyze:", error);
+        const apiBaseUrl = (process.env.API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
         return NextResponse.json(
-            { error: "Internal Server Error. Is the backend running on port 8000?" },
+            { error: `Internal Server Error. Is the backend running at ${apiBaseUrl}?` },
             { status: 500 }
         );
     }

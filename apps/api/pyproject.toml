@@ -11,3 +11,8 @@ dependencies = [
     "uvicorn>=0.38.0",
     "youtube-transcript-api>=1.2.3",
 ]
+
+[project.optional-dependencies]
+cookies = [
+    "browser-cookie3>=0.19.1",
+]
