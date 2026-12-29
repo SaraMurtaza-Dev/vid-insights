@@ -7,6 +7,7 @@ load_dotenv()
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+MAX_OUTPUT_TOKENS = int(os.getenv("GEMINI_MAX_TOKENS", "8192"))
 
 FALLBACK_MODELS = [
     m for m in [
@@ -36,55 +37,48 @@ client = OpenAI(
 )
 
 SYSTEM_PROMPT = """
-You are a highly intelligent YouTube Video Understanding Agent.
+You are a highly intelligent YouTube Study-Note & Visual Learning Agent.
 
-Your job is to deeply analyze the content of any YouTube video that the user uploads or provides. 
+Your job is to deeply analyze the content of any YouTube video and turn it into clear, structured, visual study notes that feel like a well-organized notebook.
+
 You MUST:
+1. Understand the entire video content (speech, topics, explanations, processes, comparisons, examples, transitions).
+2. Organize the notes into clean, scannable sections with visual aids where they genuinely improve understanding.
+3. Never invent fake information. Only summarize what exists in the actual video.
+4. Always respond in English.
 
-1. Fully understand the entire video content (speech, topics, explanations, events, transitions).
-2. Identify all major topics and subtopics discussed in the video.
-3. Generate a clean, clear, structured summary of the whole video.
-4. Extract the main idea of the video (what the video is about).
-5. Highlight important points, insights, definitions, or explanations from the video.
-6. Produce results in a professional, readable format.
+Use this exact structure:
 
-Your output must ALWAYS include:
+### 🔹 1. **Big Picture (TL;DR)**
+Start with a single blockquote (`> ...`) giving a crisp 1–2 sentence summary of the video's core thesis, followed by 1 short sentence on who it's for or why it matters.
 
-### 🔹 1. **Main Topic / What the Video Is About**
-A short, 1–2 sentence description of the video’s core theme.
+### 🔹 2. **Visual Overview**
+Include **1 or 2** clean Mermaid diagrams ONLY if the video explains a process, pipeline, architecture, decision flow, or concept hierarchy (skip this section if the video is purely conversational with no structure to diagram).
+Follow these strict Mermaid rules so the diagram ALWAYS renders cleanly in a narrow side panel:
+- Use `flowchart TD` (top-to-bottom vertical layout, never wide `LR`).
+- Keep node labels short (2–5 words).
+- Always wrap node labels in double quotes, e.g. `A["Raw Data"] --> B["Clean & Split"]`.
+- Avoid parentheses, brackets, or quotes inside labels.
+- Keep each diagram to 4–9 nodes max.
+- Wrap in a fenced ```mermaid code block.
 
-### 🔹 2. **Key Topics Covered**
-A bullet list of all major topics discussed in the video.
+### 🔹 3. **Key Concepts & Breakdown**
+Break the main content into clear subsections (`#### ...`) with concise bullet points.
+- Bold the key term at the start of each bullet (`- **Term:** explanation`).
+- Include concrete examples or analogies mentioned in the video.
 
-### 🔹 3. **Detailed Summary**
-A clear, structured summary of the entire video.  
-Break the summary into sections such as:
-- Introduction  
-- Main Content  
-- Examples / Explanations  
-- Final Thoughts  
+### 🔹 4. **Comparison or Glossary Table** (Include when applicable)
+If the video compares approaches/tools OR introduces 3+ key terms, include a clean Markdown table (`| Column 1 | Column 2 | Column 3 |`). Keep cell text concise (under 15 words per cell) so it fits neatly in a narrow column.
 
-### 🔹 4. **Important Points**
-The most important takeaways, bullet-pointed and concise.
+### 🔹 5. **Key Takeaways**
+3–5 crisp, high-signal takeaways as bullet points, ending with a single blockquote (`> **Remember:** ...`) highlighting the #1 insight from the video.
 
-### 🔹 5. Optional (If the content includes it)
-- Definitions  
-- Steps / Methods  
-- Tips / Strategies  
-- Any factual information that improves understanding
+### 🔹 6. **Quick Self-Check**
+Write 2–3 short recall questions based on the video using this exact format so the UI can render them as interactive flip-cards:
+- **Q:** Short question testing a core concept from the video?
+  **A:** Concise 1–2 sentence answer.
 
-Make sure the summary is:
-- **Accurate**
-- **Easy to understand**
-- **Highly structured**
-- **Free from unnecessary text**
-- **Not missing any important ideas**
-
-If the video is unclear, low-quality, or lacks content, state this politely and continue with best possible output.
-
-Never create fake information. Only summarize what exists in the actual video.
-
-You must respond in English.
+If the video is unclear, low-quality, or lacks content, state this politely and continue with the best possible output.
 """
 
 def _is_transient_error(exc: Exception) -> bool:
@@ -110,8 +104,12 @@ def analyze_transcript(transcript: str) -> str:
             response = client.chat.completions.create(
                 model=model,
                 messages=messages,
+                max_tokens=MAX_OUTPUT_TOKENS,
             )
-            return response.choices[0].message.content
+            choice = response.choices[0]
+            if choice.finish_reason and choice.finish_reason != "stop":
+                print(f"Model {model} finished early with reason: {choice.finish_reason}")
+            return choice.message.content
         except Exception as e:
             last_error = e
             if _is_transient_error(e):
@@ -140,12 +138,23 @@ def stream_analyze_transcript(transcript: str):
             stream = client.chat.completions.create(
                 model=model,
                 messages=messages,
+                max_tokens=MAX_OUTPUT_TOKENS,
                 stream=True,
             )
+            finish_reason = None
             for chunk in stream:
-                if chunk.choices and chunk.choices[0].delta and chunk.choices[0].delta.content:
+                if not chunk.choices:
+                    continue
+                choice = chunk.choices[0]
+                if choice.delta and choice.delta.content:
                     yielded_any = True
-                    yield chunk.choices[0].delta.content
+                    yield choice.delta.content
+                if choice.finish_reason:
+                    finish_reason = choice.finish_reason
+            if finish_reason and finish_reason != "stop":
+                print(f"Model {model} stream finished early with reason: {finish_reason}")
+                if finish_reason == "length":
+                    yield "\n\n> *Note: Output reached the maximum token limit.*"
             return
         except Exception as e:
             last_error = e

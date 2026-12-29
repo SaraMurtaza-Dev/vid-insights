@@ -110,21 +110,38 @@
           <button id="btn-retry" class="text-btn" type="button">Retry</button>
         </div>
 
-        <!-- Summary Reader Card -->
-        <section id="summary-card" class="card summary-card hidden">
+        <!-- Summary Reader Card (Notebook Style) -->
+        <section id="summary-card" class="card summary-card notebook-page hidden">
+          <div class="notebook-binding" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
           <div class="summary-toolbar">
-            <div>
-              <h2 class="summary-heading">Video Summary</h2>
-              <div id="summary-meta" class="summary-meta"></div>
+            <div class="notebook-title-group">
+              <div class="notebook-icon" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                  <path d="M8 7h6" />
+                  <path d="M8 11h8" />
+                </svg>
+              </div>
+              <div>
+                <h2 class="summary-heading">Study Notes</h2>
+                <div id="summary-meta" class="summary-meta"></div>
+              </div>
             </div>
             <div id="summary-actions" class="summary-actions hidden">
+              <button id="btn-edit" class="btn-outline" type="button">Edit</button>
               <button id="btn-copy" class="btn-outline" type="button">Copy</button>
               <button id="btn-download" class="btn-outline" type="button">.md</button>
+            </div>
+            <div id="edit-actions" class="summary-actions hidden">
+              <button id="btn-cancel-edit" class="btn-outline" type="button">Cancel</button>
+              <button id="btn-save-edit" class="btn-save-note" type="button">Save</button>
             </div>
           </div>
 
           <!-- Loading Skeleton -->
-          <div id="skeleton" class="skeleton hidden">
+          <div id="skeleton" class="skeleton notebook-body hidden">
             <div class="sk-line sk-title"></div>
             <div class="sk-line"></div>
             <div class="sk-line sk-med"></div>
@@ -134,12 +151,23 @@
             <div class="sk-line sk-med"></div>
           </div>
 
-          <!-- Rendered Markdown -->
-          <div id="summary-content" class="markdown"></div>
+          <!-- Rendered Markdown (also editable in-place) -->
+          <div id="summary-content" class="markdown notebook-body"></div>
         </section>
       </main>
+      <!-- Diagram Zoom Lightbox -->
+      <div id="diagram-modal" class="diagram-modal hidden" role="dialog" aria-modal="true" aria-label="Expanded diagram">
+        <div class="diagram-modal-card">
+          <div class="diagram-modal-header">
+            <span>Visual Diagram</span>
+            <button id="btn-close-modal" class="btn-outline" type="button">Close</button>
+          </div>
+          <div id="diagram-modal-body" class="diagram-modal-body"></div>
+        </div>
+      </div>
     </div>
 
+    <script src="vendor/mermaid.min.js"></script>
     <script type="module" src="sidepanel.js"></script>
   </body>
 </html>

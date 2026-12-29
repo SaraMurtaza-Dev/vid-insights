@@ -1,4 +1,4 @@
-import { renderMarkdown } from "./markdown.js";
+import { renderMarkdown, domToMarkdown } from "./markdown.js";
 
 const DEFAULT_API_URL = "http://localhost:8000";
 const MAX_HISTORY = 15;
@@ -21,8 +21,12 @@ const btnRetry = document.getElementById("btn-retry");
 const summaryCard = document.getElementById("summary-card");
 const summaryMeta = document.getElementById("summary-meta");
 const summaryActions = document.getElementById("summary-actions");
+const editActions = document.getElementById("edit-actions");
 const summaryContent = document.getElementById("summary-content");
 const skeleton = document.getElementById("skeleton");
+const btnEdit = document.getElementById("btn-edit");
+const btnCancelEdit = document.getElementById("btn-cancel-edit");
+const btnSaveEdit = document.getElementById("btn-save-edit");
 const btnCopy = document.getElementById("btn-copy");
 const btnDownload = document.getElementById("btn-download");
 
@@ -40,11 +44,114 @@ const apiUrlInput = document.getElementById("api-url-input");
 const btnSaveSettings = document.getElementById("btn-save-settings");
 const apiStatus = document.getElementById("api-status");
 
+const diagramModal = document.getElementById("diagram-modal");
+const diagramModalBody = document.getElementById("diagram-modal-body");
+const btnCloseModal = document.getElementById("btn-close-modal");
+
+// Mermaid setup (local MV3 bundle) + SVG cache to prevent flicker during streaming
+const mermaidSvgCache = new Map();
+let mermaidRenderCounter = 0;
+
+if (window.mermaid) {
+  window.mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "strict",
+    theme: "base",
+    themeVariables: {
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif',
+      fontSize: "13px",
+      primaryColor: "#fef3c7",
+      primaryTextColor: "#1c1917",
+      primaryBorderColor: "#d97706",
+      lineColor: "#be123c",
+      secondaryColor: "#ffe4e6",
+      tertiaryColor: "#fffdf6",
+      background: "#fffdf6",
+      mainBkg: "#fef3c7",
+      nodeBorder: "#d97706",
+      clusterBkg: "#faf5e8",
+      clusterBorder: "#dfd5be",
+      edgeLabelBackground: "#fffdf6",
+    },
+    flowchart: {
+      useMaxWidth: true,
+      htmlLabels: true,
+      curve: "basis",
+      padding: 12,
+    },
+  });
+}
+
+function hydrateDiagrams(container) {
+  const blocks = container.querySelectorAll(".nb-diagram[data-mermaid]");
+  for (const block of blocks) {
+    const encoded = block.getAttribute("data-mermaid");
+    if (!encoded) continue;
+    const code = decodeURIComponent(encoded);
+    const canvas = block.querySelector(".nb-diagram-canvas");
+    if (!canvas) continue;
+
+    if (mermaidSvgCache.has(code)) {
+      canvas.innerHTML = mermaidSvgCache.get(code);
+      block.classList.add("nb-diagram-ready");
+      continue;
+    }
+
+    if (!window.mermaid) {
+      canvas.innerHTML = `<pre class="nb-code-block"><code></code></pre>`;
+      canvas.querySelector("code").textContent = code;
+      continue;
+    }
+
+    const renderId = `nb-mmd-${++mermaidRenderCounter}`;
+    window.mermaid
+      .render(renderId, code)
+      .then(({ svg }) => {
+        mermaidSvgCache.set(code, svg);
+        // Re-query current live DOM in case streaming replaced innerHTML
+        const liveBlocks = summaryContent.querySelectorAll(".nb-diagram[data-mermaid]");
+        for (const liveBlock of liveBlocks) {
+          if (liveBlock.getAttribute("data-mermaid") === encoded) {
+            const liveCanvas = liveBlock.querySelector(".nb-diagram-canvas");
+            if (liveCanvas) {
+              liveCanvas.innerHTML = svg;
+              liveBlock.classList.add("nb-diagram-ready");
+            }
+          }
+        }
+      })
+      .catch(() => {
+        // Fallback to readable code block if Mermaid syntax has a quirk
+        const fallback = document.createElement("pre");
+        fallback.className = "nb-code-block";
+        const codeEl = document.createElement("code");
+        codeEl.textContent = code;
+        fallback.appendChild(codeEl);
+        const liveBlocks = summaryContent.querySelectorAll(".nb-diagram[data-mermaid]");
+        for (const liveBlock of liveBlocks) {
+          if (liveBlock.getAttribute("data-mermaid") === encoded) {
+            const liveCanvas = liveBlock.querySelector(".nb-diagram-canvas");
+            if (liveCanvas) {
+              liveCanvas.innerHTML = "";
+              liveCanvas.appendChild(fallback.cloneNode(true));
+            }
+          }
+        }
+      });
+  }
+}
+
+function renderSummaryContent(markdown) {
+  summaryContent.innerHTML = renderMarkdown(markdown);
+  hydrateDiagrams(summaryContent);
+}
+
 // State
 let apiBaseUrl = DEFAULT_API_URL;
 let currentVideo = null; // { videoId, url, title }
 let currentMarkdown = "";
 let isStreaming = false;
+let isEditing = false;
 let abortController = null;
 let history = [];
 
@@ -97,8 +204,65 @@ function updateStats(markdown) {
   summaryMeta.classList.remove("streaming");
 }
 
+function setEditMode(editing, { revert = false } = {}) {
+  isEditing = editing;
+  if (editing) {
+    summaryContent.contentEditable = "true";
+    summaryContent.spellcheck = true;
+    summaryContent.classList.add("is-editing");
+
+    // Lock visual-only elements so diagrams and badges can't be accidentally corrupted
+    summaryContent
+      .querySelectorAll(".nb-diagram, .nb-num, .nb-qa-tag")
+      .forEach((el) => el.setAttribute("contenteditable", "false"));
+
+    // Expand Q&A cards so both questions and answers can be edited directly
+    summaryContent.querySelectorAll("details.nb-qa").forEach((el) => {
+      el.open = true;
+    });
+
+    summaryActions.classList.add("hidden");
+    editActions.classList.remove("hidden");
+    summaryMeta.textContent = "Editing directly · ⌘S / Ctrl+S to save";
+    summaryMeta.classList.remove("streaming");
+    summaryContent.focus();
+  } else {
+    summaryContent.contentEditable = "false";
+    summaryContent.classList.remove("is-editing");
+    editActions.classList.add("hidden");
+    if (revert && currentMarkdown) {
+      renderSummaryContent(currentMarkdown);
+    }
+    if (currentMarkdown && !isStreaming) {
+      summaryActions.classList.remove("hidden");
+      updateStats(currentMarkdown);
+    }
+  }
+}
+
+async function saveEditedNotes() {
+  const updated = domToMarkdown(summaryContent);
+  currentMarkdown = updated;
+  setEditMode(false);
+  renderSummaryContent(currentMarkdown);
+  updateStats(currentMarkdown);
+
+  if (currentVideo && updated.trim()) {
+    await saveHistoryItem({
+      videoId: currentVideo.videoId,
+      url: currentVideo.url,
+      title: currentVideo.title,
+      analysis: updated,
+      createdAt: Date.now(),
+    });
+  }
+}
+
 function setStreamingUI(active, statusText = "") {
   isStreaming = active;
+  if (active && isEditing) {
+    setEditMode(false);
+  }
   btnSummarize.classList.toggle("hidden", active);
   btnStop.classList.toggle("hidden", !active);
 
@@ -107,8 +271,10 @@ function setStreamingUI(active, statusText = "") {
     summaryMeta.textContent = statusText || "Generating insights...";
     summaryMeta.classList.add("streaming");
     summaryContent.classList.add("streaming");
+    btnEdit.classList.add("hidden");
   } else {
     summaryContent.classList.remove("streaming");
+    btnEdit.classList.remove("hidden");
   }
 }
 
@@ -128,11 +294,12 @@ function renderVideoCard(video) {
   // Check if we already have a cached summary for this video
   const cached = history.find((h) => h.videoId === video.videoId);
   if (cached && !isStreaming) {
+    if (isEditing) setEditMode(false);
     currentMarkdown = cached.analysis;
     summaryCard.classList.remove("hidden");
     skeleton.classList.add("hidden");
     summaryActions.classList.remove("hidden");
-    summaryContent.innerHTML = renderMarkdown(cached.analysis);
+    renderSummaryContent(cached.analysis);
     updateStats(cached.analysis);
     btnSummarize.textContent = "Regenerate summary";
   } else if (!isStreaming) {
@@ -204,7 +371,7 @@ async function summarizeVideo(video) {
         skeleton.classList.add("hidden");
         summaryActions.classList.remove("hidden");
         currentMarkdown = accumulated;
-        summaryContent.innerHTML = renderMarkdown(accumulated);
+        renderSummaryContent(accumulated);
       }
     }
 
@@ -213,7 +380,7 @@ async function summarizeVideo(video) {
       skeleton.classList.add("hidden");
       summaryActions.classList.remove("hidden");
       currentMarkdown = accumulated;
-      summaryContent.innerHTML = renderMarkdown(accumulated);
+      renderSummaryContent(accumulated);
       updateStats(accumulated);
       btnSummarize.textContent = "Regenerate summary";
 
@@ -300,12 +467,13 @@ function renderHistory() {
 
     btn.addEventListener("click", () => {
       historyPanel.classList.add("hidden");
+      if (isEditing) setEditMode(false);
       renderVideoCard({ videoId: item.videoId, url: item.url, title: item.title });
       currentMarkdown = item.analysis;
       summaryCard.classList.remove("hidden");
       skeleton.classList.add("hidden");
       summaryActions.classList.remove("hidden");
-      summaryContent.innerHTML = renderMarkdown(item.analysis);
+      renderSummaryContent(item.analysis);
       updateStats(item.analysis);
     });
 
@@ -357,6 +525,30 @@ manualForm.addEventListener("submit", (e) => {
   renderVideoCard(video);
   manualUrlInput.value = "";
   summarizeVideo(video);
+});
+
+btnEdit.addEventListener("click", () => {
+  if (!currentMarkdown || isStreaming) return;
+  setEditMode(true);
+});
+
+btnCancelEdit.addEventListener("click", () => {
+  setEditMode(false, { revert: true });
+});
+
+btnSaveEdit.addEventListener("click", () => {
+  saveEditedNotes();
+});
+
+summaryContent.addEventListener("keydown", (e) => {
+  if (!isEditing) return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    saveEditedNotes();
+  } else if (e.key === "Escape") {
+    e.preventDefault();
+    setEditMode(false, { revert: true });
+  }
 });
 
 btnCopy.addEventListener("click", async () => {
@@ -415,13 +607,42 @@ btnSaveSettings.addEventListener("click", async () => {
   testApiConnection(apiBaseUrl);
 });
 
+// Diagram zoom lightbox
+summaryContent.addEventListener("click", (e) => {
+  const zoomBtn = e.target.closest(".nb-zoom-btn");
+  const canvasClick = e.target.closest(".nb-diagram-ready .nb-diagram-canvas");
+  if (!zoomBtn && !canvasClick) return;
+  const diagramBlock = e.target.closest(".nb-diagram");
+  const svg = diagramBlock?.querySelector(".nb-diagram-canvas svg");
+  if (!svg) return;
+  diagramModalBody.innerHTML = "";
+  diagramModalBody.appendChild(svg.cloneNode(true));
+  diagramModal.classList.remove("hidden");
+});
+
+btnCloseModal.addEventListener("click", () => {
+  diagramModal.classList.add("hidden");
+});
+
+diagramModal.addEventListener("click", (e) => {
+  if (e.target === diagramModal) {
+    diagramModal.classList.add("hidden");
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !diagramModal.classList.contains("hidden")) {
+    diagramModal.classList.add("hidden");
+  }
+});
+
 // React to tab changes and navigation on YouTube
 chrome.tabs.onActivated.addListener(() => {
-  if (!isStreaming) detectActiveTab();
+  if (!isStreaming && !isEditing) detectActiveTab();
 });
 
 chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
-  if (tab.active && (changeInfo.url || changeInfo.title) && !isStreaming) {
+  if (tab.active && (changeInfo.url || changeInfo.title) && !isStreaming && !isEditing) {
     detectActiveTab();
   }
 });

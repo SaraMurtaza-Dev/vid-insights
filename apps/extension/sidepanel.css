@@ -459,9 +459,39 @@ body {
   font-size: 12.5px;
 }
 
-/* Summary Card */
+/* Summary Card — Classic Study Notebook */
 .summary-card {
   overflow: hidden;
+}
+
+.notebook-page {
+  position: relative;
+  background: #fffdf6;
+  border: 1px solid #e5dec9;
+  border-radius: 14px;
+  box-shadow:
+    0 1px 0 #f5efe0,
+    0 4px 0 -1px #fffdf6,
+    0 4px 0 #e5dec9,
+    0 8px 20px rgba(92, 74, 46, 0.08);
+}
+
+/* Top spiral binding holes */
+.notebook-binding {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 18px 4px;
+  background: #faf5e8;
+}
+
+.notebook-binding span {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: #f2ece0;
+  border: 1px solid #d9cfb8;
+  box-shadow: inset 0 1px 2px rgba(70, 56, 36, 0.18);
 }
 
 .summary-toolbar {
@@ -469,20 +499,44 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px 14px;
-  border-bottom: 1px solid #f5f5f4;
+  padding: 10px 14px 12px;
+  background: #faf5e8;
+  border-bottom: 1.5px dashed #e2d7be;
+}
+
+.notebook-title-group {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.notebook-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  color: #b45309;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .summary-heading {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #292524;
 }
 
 .summary-meta {
-  font-size: 11.5px;
-  color: var(--ink-muted);
-  margin-top: 2px;
+  font-size: 11px;
+  color: #78716c;
+  margin-top: 1px;
 }
 
 .summary-meta.streaming {
@@ -495,24 +549,62 @@ body {
   gap: 6px;
 }
 
+.notebook-page .btn-outline {
+  background: #fffdf6;
+  border-color: #dfd5be;
+  color: #57534e;
+}
+
+.notebook-page .btn-outline:hover {
+  background: #f5efe0;
+  color: #1c1917;
+}
+
+.notebook-page .btn-outline.copied {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+/* Ruled notebook paper surface + crimson margin rule */
+.notebook-body {
+  background-color: #fffdf6;
+  background-image:
+    linear-gradient(
+      to right,
+      transparent 28px,
+      rgba(225, 29, 72, 0.24) 28px,
+      rgba(225, 29, 72, 0.24) 29px,
+      transparent 29px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 25px,
+      rgba(148, 177, 209, 0.26) 25px,
+      rgba(148, 177, 209, 0.26) 26px
+    );
+  background-position: 0 0, 0 12px;
+}
+
 /* Skeleton */
 .skeleton {
-  padding: 16px 14px;
+  padding: 18px 16px 20px 40px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 13px;
 }
 
 .sk-line {
   height: 11px;
   border-radius: 6px;
-  background: linear-gradient(90deg, #f5f5f4 25%, #e7e5e4 50%, #f5f5f4 75%);
+  background: linear-gradient(90deg, #f3ecdc 25%, #e8dfc9 50%, #f3ecdc 75%);
   background-size: 200% 100%;
   animation: shimmer 1.3s infinite;
 }
 
 .sk-title {
-  width: 45%;
+  width: 48%;
   height: 14px;
 }
 
@@ -533,12 +625,12 @@ body {
   }
 }
 
-/* Markdown Reader */
+/* Notebook Markdown Reader */
 .markdown {
-  padding: 14px 16px 18px;
-  color: #3f3f46;
+  padding: 16px 16px 24px 40px;
+  color: #292524;
   font-size: 13.5px;
-  line-height: 1.65;
+  line-height: 26px;
   word-wrap: break-word;
 }
 
@@ -546,10 +638,11 @@ body {
   content: "";
   display: inline-block;
   width: 2px;
-  height: 1em;
+  height: 1.05em;
   margin-left: 3px;
   vertical-align: text-bottom;
   background: var(--primary);
+  border-radius: 1px;
   animation: blink 0.9s infinite;
 }
 
@@ -567,29 +660,66 @@ body {
 .markdown h2,
 .markdown h3,
 .markdown h4 {
-  color: var(--ink);
-  margin: 16px 0 8px;
-  line-height: 1.35;
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  color: #1c1917;
+  margin: 22px 0 8px;
+  line-height: 1.4;
 }
 
 .markdown h1:first-child,
 .markdown h2:first-child,
 .markdown h3:first-child {
-  margin-top: 0;
+  margin-top: 2px;
 }
 
 .markdown h1 {
-  font-size: 17px;
+  font-size: 16.5px;
 }
 
 .markdown h2 {
   font-size: 15px;
-  padding-bottom: 5px;
-  border-bottom: 1px solid #f5f5f4;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed #dfd5be;
 }
 
 .markdown h3 {
-  font-size: 14px;
+  font-size: 14.5px;
+}
+
+/* Numbered section headings with highlighter accent */
+.markdown .nb-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 22px 0 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed #e2d7be;
+}
+
+.markdown .nb-heading:first-child {
+  margin-top: 2px;
+}
+
+.markdown .nb-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #9f1239;
+  background: #ffe4e6;
+  border: 1px solid #fecdd3;
+  border-radius: 6px;
+  padding: 1px 6px;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+
+.markdown .nb-title {
+  background: linear-gradient(transparent 58%, rgba(254, 240, 138, 0.72) 58%);
+  padding: 0 3px;
+  border-radius: 2px;
 }
 
 .markdown p {
@@ -603,38 +733,325 @@ body {
 }
 
 .markdown li {
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .markdown li::marker {
   color: var(--primary);
-}
-
-.markdown strong {
-  color: var(--ink);
   font-weight: 600;
 }
 
+.markdown strong {
+  color: #1c1917;
+  font-weight: 650;
+}
+
+/* Subtle highlighter underline on key terms at the start of bullet points */
+.markdown li > strong:first-child {
+  background: linear-gradient(transparent 62%, rgba(254, 240, 138, 0.65) 62%);
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
 .markdown code {
-  background: #f5f5f4;
-  color: var(--primary-hover);
-  padding: 1px 5px;
+  background: #f3ecdc;
+  color: #9f1239;
+  border: 1px solid #e6dcc5;
+  padding: 0px 5px;
   border-radius: 4px;
   font-size: 12px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* Sticky-note style callout for blockquotes */
 .markdown blockquote {
-  margin: 10px 0;
-  padding: 8px 12px;
-  border-left: 3px solid var(--primary);
-  background: var(--rose-soft);
+  margin: 12px 0;
+  padding: 9px 12px;
+  border-left: 3px solid #eab308;
+  background: #fef9c3;
   border-radius: 0 8px 8px 0;
+  color: #422006;
   font-style: italic;
+  line-height: 1.55;
+  box-shadow: 0 1px 3px rgba(133, 77, 14, 0.08);
 }
 
 .markdown hr {
   border: none;
-  border-top: 1px solid var(--border);
-  margin: 14px 0;
+  border-top: 1px dashed #dfd5be;
+  margin: 16px 0;
+}
+
+/* Visual Mermaid Diagram Card */
+.markdown .nb-diagram {
+  margin: 14px 0 18px;
+  border: 1px solid #e2d7be;
+  border-radius: 10px;
+  background: #fffcf2;
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(92, 74, 46, 0.06);
+}
+
+.markdown .nb-diagram-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: #faf4e4;
+  border-bottom: 1px dashed #e2d7be;
+}
+
+.markdown .nb-diagram-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #92400e;
+}
+
+.markdown .nb-zoom-btn {
+  border: 1px solid #dfd5be;
+  background: #fffdf6;
+  color: #57534e;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.markdown .nb-zoom-btn:hover {
+  background: #f5efe0;
+  color: #1c1917;
+}
+
+.markdown .nb-diagram-canvas {
+  padding: 12px 10px;
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.markdown .nb-diagram-ready .nb-diagram-canvas {
+  cursor: zoom-in;
+}
+
+.markdown .nb-diagram-canvas svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.markdown .nb-diagram-status {
+  font-size: 12px;
+  color: #78716c;
+  font-style: italic;
+  padding: 12px 10px;
+  text-align: center;
+}
+
+/* Notebook Fenced Code Block */
+.markdown .nb-code-block {
+  margin: 12px 0;
+  padding: 10px 12px;
+  background: #f7f1e3;
+  border: 1px solid #e2d7be;
+  border-radius: 8px;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+
+.markdown .nb-code-block code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #292524;
+  font-size: 12px;
+}
+
+/* Notebook Comparison / Glossary Tables */
+.markdown .nb-table-wrap {
+  margin: 14px 0 16px;
+  overflow-x: auto;
+  border: 1px solid #e2d7be;
+  border-radius: 10px;
+  background: #fffdf6;
+}
+
+.markdown .nb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.markdown .nb-table th {
+  text-align: left;
+  font-weight: 650;
+  color: #1c1917;
+  background: #faf4e4;
+  padding: 8px 10px;
+  border-bottom: 1.5px solid #dfd5be;
+}
+
+.markdown .nb-table td {
+  padding: 7px 10px;
+  color: #292524;
+  border-bottom: 1px solid #efe7d6;
+  vertical-align: top;
+}
+
+.markdown .nb-table tr:last-child td {
+  border-bottom: none;
+}
+
+.markdown .nb-table tbody tr:nth-child(even) {
+  background: rgba(250, 244, 228, 0.45);
+}
+
+/* Interactive Q&A Study Flip-Cards */
+.markdown .nb-qa {
+  margin: 10px 0;
+  border: 1px solid #e2d7be;
+  border-radius: 10px;
+  background: #fffcf2;
+  overflow: hidden;
+  line-height: 1.55;
+}
+
+.markdown .nb-qa-q {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  cursor: pointer;
+  font-weight: 600;
+  color: #1c1917;
+  list-style: none;
+  user-select: none;
+}
+
+.markdown .nb-qa-q::-webkit-details-marker {
+  display: none;
+}
+
+.markdown .nb-qa-q:hover {
+  background: #faf4e4;
+}
+
+.markdown .nb-qa-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: #ffe4e6;
+  color: #9f1239;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.markdown .nb-qa-tag-a {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.markdown .nb-qa-a {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px 11px;
+  border-top: 1px dashed #e2d7be;
+  background: #fffdf6;
+  color: #44403c;
+}
+
+/* Diagram Zoom Lightbox Modal */
+.diagram-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(28, 25, 23, 0.58);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.diagram-modal-card {
+  width: 100%;
+  max-height: 88vh;
+  background: #fffdf6;
+  border: 1px solid #e2d7be;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.diagram-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #faf4e4;
+  border-bottom: 1px dashed #e2d7be;
+  font-family: Georgia, "Iowan Old Style", serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #292524;
+}
+
+.diagram-modal-body {
+  padding: 16px;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.diagram-modal-body svg {
+  width: 100%;
+  height: auto;
+  min-width: 280px;
+}
+
+/* In-Place WYSIWYG Notebook Editing */
+.btn-save-note {
+  height: 28px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.btn-save-note:hover {
+  background: var(--primary-hover);
+}
+
+.markdown.is-editing {
+  outline: none;
+  box-shadow: inset 0 0 0 2px rgba(225, 29, 72, 0.28);
+  cursor: text;
+}
+
+.markdown.is-editing .nb-diagram {
+  cursor: default;
+  user-select: none;
+}
+
+.markdown.is-editing .nb-qa-q {
+  cursor: text;
+  user-select: text;
 }
