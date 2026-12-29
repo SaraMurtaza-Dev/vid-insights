@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VidInsights</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <div class="app">
+      <!-- Top Header -->
+      <header class="header">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="6,4 20,12 6,20" />
+            </svg>
+          </div>
+          <span class="brand-name">Vid<span>Insights</span></span>
+        </div>
+
+        <div class="header-actions">
+          <button id="btn-history" class="icon-btn" type="button" title="Recent summaries">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M12 7v5l4 2" />
+            </svg>
+            <span id="history-badge" class="badge hidden">0</span>
+          </button>
+          <button id="btn-settings" class="icon-btn" type="button" title="API Settings">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Settings Drawer -->
+      <section id="settings-panel" class="drawer hidden">
+        <div class="drawer-header">
+          <h2>Backend Settings</h2>
+          <button id="btn-close-settings" class="text-btn" type="button">Done</button>
+        </div>
+        <label class="field-label" for="api-url-input">FastAPI Backend URL</label>
+        <div class="settings-row">
+          <input id="api-url-input" type="url" placeholder="http://localhost:8000" />
+          <button id="btn-save-settings" class="btn-secondary" type="button">Save</button>
+        </div>
+        <div id="api-status" class="api-status"></div>
+      </section>
+
+      <!-- History Drawer -->
+      <section id="history-panel" class="drawer hidden">
+        <div class="drawer-header">
+          <h2>Recent Summaries</h2>
+          <div class="drawer-actions">
+            <button id="btn-clear-history" class="text-btn danger" type="button">Clear</button>
+            <button id="btn-close-history" class="text-btn" type="button">Close</button>
+          </div>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </section>
+
+      <!-- Main Workspace -->
+      <main class="main">
+        <!-- Active YouTube Video Card -->
+        <section id="video-card" class="card video-card hidden">
+          <div class="video-meta">
+            <img id="video-thumb" class="video-thumb" alt="Video thumbnail" />
+            <div class="video-info">
+              <span class="video-pill">Current YouTube Tab</span>
+              <h1 id="video-title" class="video-title">YouTube Video</h1>
+            </div>
+          </div>
+
+          <div class="video-actions">
+            <button id="btn-summarize" class="btn-primary" type="button">
+              Summarize this video
+            </button>
+            <button id="btn-stop" class="btn-dark hidden" type="button">
+              Stop
+            </button>
+          </div>
+        </section>
+
+        <!-- Empty State (when not on a YouTube video tab) -->
+        <section id="empty-card" class="card empty-card hidden">
+          <p class="empty-title">No YouTube video detected</p>
+          <p class="empty-sub">
+            Open any YouTube video tab, or paste a YouTube URL below to summarize it here.
+          </p>
+        </section>
+
+        <!-- Manual URL Form -->
+        <form id="manual-form" class="manual-form">
+          <input
+            id="manual-url"
+            type="text"
+            placeholder="Or paste any YouTube link..."
+            aria-label="YouTube video URL"
+          />
+          <button id="btn-manual-go" class="btn-secondary" type="submit">Go</button>
+        </form>
+
+        <!-- Error Banner -->
+        <div id="error-box" class="error-box hidden">
+          <span id="error-text"></span>
+          <button id="btn-retry" class="text-btn" type="button">Retry</button>
+        </div>
+
+        <!-- Summary Reader Card -->
+        <section id="summary-card" class="card summary-card hidden">
+          <div class="summary-toolbar">
+            <div>
+              <h2 class="summary-heading">Video Summary</h2>
+              <div id="summary-meta" class="summary-meta"></div>
+            </div>
+            <div id="summary-actions" class="summary-actions hidden">
+              <button id="btn-copy" class="btn-outline" type="button">Copy</button>
+              <button id="btn-download" class="btn-outline" type="button">.md</button>
+            </div>
+          </div>
+
+          <!-- Loading Skeleton -->
+          <div id="skeleton" class="skeleton hidden">
+            <div class="sk-line sk-title"></div>
+            <div class="sk-line"></div>
+            <div class="sk-line sk-med"></div>
+            <div class="sk-line sk-short"></div>
+            <div class="sk-line sk-title" style="margin-top: 18px"></div>
+            <div class="sk-line"></div>
+            <div class="sk-line sk-med"></div>
+          </div>
+
+          <!-- Rendered Markdown -->
+          <div id="summary-content" class="markdown"></div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="sidepanel.js"></script>
+  </body>
+</html>

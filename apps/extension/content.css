@@ -1,0 +1,27 @@
+.vidinsights-yt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  margin-right: 8px;
+  border: none;
+  border-radius: 9999px;
+  background: #e11d48;
+  color: #ffffff;
+  font-family: "Roboto", "YouTube Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 120ms ease;
+  vertical-align: middle;
+}
+
+.vidinsights-yt-btn:hover {
+  background: #be123c;
+}
+
+.vidinsights-yt-btn:active {
+  transform: scale(0.97);
+}
